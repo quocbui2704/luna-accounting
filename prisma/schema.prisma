@@ -15,6 +15,9 @@ model Category {
   createdAt    DateTime      @default(now())
 
   transactions Transaction[]
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+
 }
 
 model Counterparty {
@@ -26,6 +29,9 @@ model Counterparty {
   createdAt    DateTime      @default(now())
 
   transactions Transaction[]
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+
 }
 
 model Transaction {
@@ -46,6 +52,9 @@ model Transaction {
   transactionDate DateTime     @default(now())
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+
 }
 
 
@@ -62,6 +71,9 @@ model Artist {
   payouts   Payout[]
   catalogAssets CatalogAsset[]
   statements RoyaltyStatement[]
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+
 }
 
 model RevenueSplit {
@@ -84,6 +96,9 @@ model RevenueSplit {
   calculations   RoyaltyCalculation[]
 
   createdAt      DateTime @default(now())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+
 }
 
 
@@ -99,6 +114,9 @@ model ReportImport {
   createdAt   DateTime @default(now())
 
   rows        ReportRow[]
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+
 }
 
 model ReportRow {
@@ -123,6 +141,9 @@ model ReportRow {
   calculation RoyaltyCalculation?
 
   createdAt   DateTime @default(now())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+
 }
 
 model RoyaltyCalculation {
@@ -141,6 +162,9 @@ model RoyaltyCalculation {
   status         String @default("Pending Payout")
 
   createdAt      DateTime @default(now())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+
 }
 
 
@@ -159,6 +183,9 @@ model Payout {
 
   paidAt      DateTime?
   createdAt   DateTime @default(now())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+
 }
 
 
@@ -180,6 +207,9 @@ model CatalogAsset {
   updatedAt     DateTime @updatedAt
 
   splits        RevenueSplit[]
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+
 }
 
 
@@ -199,4 +229,59 @@ model RoyaltyStatement {
   status        String  @default("Draft") // Draft | Sent | Paid | Archived
 
   createdAt     DateTime @default(now())
+
+  @@unique([artistId, period])
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+
+}
+
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  plan      String   @default("Starter")
+  status    String   @default("Active")
+  createdAt DateTime @default(now())
+
+  memberships Membership[]
+  artists Artist[]
+  catalogAssets CatalogAsset[]
+  categories Category[]
+  counterparties Counterparty[]
+  transactions Transaction[]
+  reportImports ReportImport[]
+  reportRows ReportRow[]
+  royaltyCalculations RoyaltyCalculation[]
+  revenueSplits RevenueSplit[]
+  payouts Payout[]
+  royaltyStatements RoyaltyStatement[]
+
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String?
+  email     String   @unique
+  password  String
+  role      String   @default("User") // PlatformAdmin | User
+  createdAt DateTime @default(now())
+
+  memberships Membership[]
+}
+
+model Membership {
+  id             String       @id @default(cuid())
+
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  role           String       @default("OrgOwner") // OrgOwner | OrgAdmin | Finance | Viewer | Artist
+  createdAt      DateTime     @default(now())
+
+  @@unique([userId, organizationId])
 }

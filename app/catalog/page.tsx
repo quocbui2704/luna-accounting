@@ -1,14 +1,19 @@
 import AppShell from "../components/AppShell";
 import { prisma } from "@/lib/prisma";
+import { requireWorkspace } from "@/lib/auth/require-session";
 import { createCatalogAsset, deleteCatalogAsset } from "./actions";
 
 export default async function CatalogPage() {
+  const session = await requireWorkspace();
+  const orgWhere = session.isPlatformAdmin ? {} : { organizationId: session.organizationId };
+
   const [assets, artists, calculations] = await Promise.all([
     prisma.catalogAsset.findMany({
+      where: orgWhere,
       orderBy: { createdAt: "desc" },
       include: { artist: true },
     }),
-    prisma.artist.findMany({ orderBy: { name: "asc" } }),
+    prisma.artist.findMany({ where: orgWhere, orderBy: { name: "asc" } }),
     prisma.royaltyCalculation.findMany({
       include: {
         reportRow: true,

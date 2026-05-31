@@ -2,8 +2,11 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { requireWorkspace } from "@/lib/auth/require-session";
 
 export async function createRevenueSplit(formData: FormData) {
+  const session = await requireWorkspace();
+
   const title = String(formData.get("title") || "");
   const artistId = String(formData.get("artistId") || "");
   const catalogAssetId = String(formData.get("catalogAssetId") || "") || null;
@@ -35,6 +38,7 @@ export async function createRevenueSplit(formData: FormData) {
       artistPercent,
       companyPercent,
       status,
+      organizationId: session.organizationId,
     },
   });
 

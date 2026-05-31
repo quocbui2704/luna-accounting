@@ -1,10 +1,18 @@
 import AppShell from "../components/AppShell";
 import { prisma } from "@/lib/prisma";
+import { requireWorkspace } from "@/lib/auth/require-session";
 import { createRevenueSplit, deleteRevenueSplit } from "./actions";
 
 type ArtistOption = {
   id: string;
   name: string;
+};
+
+type CatalogOption = {
+  id: string;
+  title: string;
+  artistName: string | null;
+  artist: { name: string } | null;
 };
 
 type SplitItem = {
@@ -14,18 +22,33 @@ type SplitItem = {
   companyPercent: number;
   status: string;
   artist: { name: string };
+  catalogAsset: {
+    title: string;
+    isrc: string | null;
+    upc: string | null;
+  } | null;
 };
 
 export default async function SplitsPage() {
-  const [artists, splits] = await Promise.all([
-    prisma.artist.findMany({ orderBy: { name: "asc" } }),
-    prisma.revenueSplit.findMany({
-      orderBy: { createdAt: "desc" },
+  const session = await requireWorkspace();
+  const orgWhere = session.isPlatformAdmin ? {} : { organizationId: session.organizationId };
+
+  const [artists, catalogAssets, splits] = await Promise.all([
+    prisma.artist.findMany({ where: orgWhere, orderBy: { name: "asc" } }),
+    prisma.catalogAsset.findMany({
+      where: orgWhere,
+      orderBy: { title: "asc" },
       include: { artist: true },
+    }),
+    prisma.revenueSplit.findMany({
+      where: orgWhere,
+      orderBy: { createdAt: "desc" },
+      include: { artist: true, catalogAsset: true },
     }),
   ]);
 
   const typedArtists = artists as ArtistOption[];
+  const typedCatalogAssets = catalogAssets as CatalogOption[];
   const typedSplits = splits as SplitItem[];
 
   return (
@@ -46,8 +69,17 @@ export default async function SplitsPage() {
 
       <form
         action={createRevenueSplit}
-        className="mt-8 grid gap-3 rounded-3xl border border-pink-400/10 bg-white/[0.045] p-5 md:grid-cols-5"
+        className="mt-8 grid gap-3 rounded-3xl border border-pink-400/10 bg-white/[0.045] p-5 md:grid-cols-6"
       >
+        <select name="catalogAssetId" defaultValue="">
+          <option value="">Catalog Asset</option>
+          {typedCatalogAssets.map((asset) => (
+            <option key={asset.id} value={asset.id}>
+              {asset.title} · {asset.artist?.name || asset.artistName || "Unknown artist"}
+            </option>
+          ))}
+        </select>
+
         <input name="title" placeholder="Track / Catalog / Contract title" required />
 
         <select name="artistId" defaultValue="" required>
@@ -70,7 +102,7 @@ export default async function SplitsPage() {
           <option>Archived</option>
         </select>
 
-        <button className="bg-pink-500 px-4 py-3 font-black uppercase text-white hover:bg-pink-400 md:col-span-5">
+        <button className="bg-pink-500 px-4 py-3 font-black uppercase text-white hover:bg-pink-400 md:col-span-6">
           Create Split
         </button>
       </form>
@@ -83,8 +115,17 @@ export default async function SplitsPage() {
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-xl font-black text-white">{split.title}</h2>
+                <h2 className="text-xl font-black text-white">
+                  {split.catalogAsset?.title || split.title}
+                </h2>
+
                 <p className="mt-1 text-sm text-white/45">{split.artist.name}</p>
+
+                {split.catalogAsset && (
+                  <p className="mt-1 text-xs text-white/30">
+                    ISRC: {split.catalogAsset.isrc || "-"} · UPC: {split.catalogAsset.upc || "-"}
+                  </p>
+                )}
               </div>
 
               <span className="rounded-full bg-pink-500/10 px-3 py-1 text-xs font-black text-pink-200">

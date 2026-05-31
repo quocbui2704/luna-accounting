@@ -3,19 +3,26 @@
 import { prisma } from "@/lib/prisma";
 import { normalizeRevenueRows, parseCsv } from "@/lib/csv";
 import { revalidatePath } from "next/cache";
+import { requireWorkspace } from "@/lib/auth/require-session";
 
 function norm(value?: string | null) {
   return String(value || "").trim().toLowerCase();
 }
 
-async function findSplit(row: {
-  title?: string;
-  artist?: string;
-  isrc?: string;
-  upc?: string;
-}) {
+async function findSplit(
+  row: {
+    title?: string;
+    artist?: string;
+    isrc?: string;
+    upc?: string;
+  },
+  organizationId: string | null
+) {
   const splits = await prisma.revenueSplit.findMany({
-    where: { status: "Active" },
+    where: {
+      status: "Active",
+      ...(organizationId ? { organizationId } : {}),
+    },
     include: { artist: true },
   });
 
@@ -32,6 +39,9 @@ async function findSplit(row: {
 }
 
 export async function uploadRevenueReport(formData: FormData) {
+  const session = await requireWorkspace();
+  const orgId = session.organizationId;
+
   const file = formData.get("file") as File | null;
   const platform = String(formData.get("platform") || "");
   const period = String(formData.get("period") || "");
@@ -56,6 +66,7 @@ export async function uploadRevenueReport(formData: FormData) {
       totalRevenue: 0,
       matchedRows: 0,
       status: "Processing",
+      organizationId: orgId,
     },
   });
 
@@ -79,6 +90,7 @@ export async function uploadRevenueReport(formData: FormData) {
         revenue,
         currency,
         period: row.period || period,
+        organizationId: orgId,
       },
     });
 
@@ -87,7 +99,7 @@ export async function uploadRevenueReport(formData: FormData) {
       artist: reportRow.artist || "",
       isrc: reportRow.isrc || "",
       upc: reportRow.upc || "",
-    });
+    }, orgId);
 
     if (split) {
       matchedRows += 1;
@@ -101,6 +113,7 @@ export async function uploadRevenueReport(formData: FormData) {
           companyAmount: revenue * (split.companyPercent / 100),
           currency,
           status: "Pending Payout",
+          organizationId: orgId,
         },
       });
 
@@ -117,6 +130,7 @@ export async function uploadRevenueReport(formData: FormData) {
           description: `${reportRow.platform || platform} revenue · ${reportRow.title || "Untitled"}`,
           reference: report.id,
           status: "Completed",
+          organizationId: orgId,
         },
       });
     }

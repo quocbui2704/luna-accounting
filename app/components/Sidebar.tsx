@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileSpreadsheet, Library, Users,
+import { PlayCircle, FileSpreadsheet, Library, Users,
   LayoutDashboard,
   ReceiptText,
   FileText,
@@ -17,6 +17,7 @@ const menu = [
   { name: "Invoices", href: "/invoices", icon: FileText },
   { name: "Payouts", href: "/payouts", icon: CreditCard },
   { name: "Statements", href: "/statements", icon: FileSpreadsheet },
+  { name: "Royalty Runs", href: "/runs", icon: PlayCircle },
   { name: "Revenue Splits", href: "/splits", icon: Split },
   { name: "Reports", href: "/reports", icon: BarChart3 },
   { name: "Health", href: "/reports/health", icon: BarChart3 },

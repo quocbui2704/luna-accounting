@@ -1,6 +1,10 @@
 import Sidebar from "./Sidebar";
+import { logout } from "@/app/logout/actions";
+import { getCurrentOrgLabel } from "@/lib/auth/current-org";
 
-export default function AppShell({ children }: { children: React.ReactNode }) {
+export default async function AppShell({ children }: { children: React.ReactNode }) {
+  const org = await getCurrentOrgLabel();
+
   return (
     <main className="min-h-screen bg-[#050008] text-white">
       <div className="flex">
@@ -11,16 +15,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <div className="flex items-center justify-between px-8 py-4">
               <div>
                 <div className="text-xs font-bold uppercase tracking-[0.26em] text-pink-400">
-                  Soul Music Group / Orbital Music Group
+                  {org.name}
                 </div>
                 <div className="text-sm text-white/40">
-                  Luna Accounting · Soul Music Group / Orbital Music Group
+                  {org.subtitle}
                 </div>
               </div>
 
-              <div className="rounded-full border border-pink-400/20 bg-pink-500/10 px-4 py-2 text-xs font-black text-pink-100">
-                Production Preview
-              </div>
+              <form action={logout}>
+                <button className="rounded-full border border-pink-400/20 bg-pink-500/10 px-4 py-2 text-xs font-black text-pink-100 hover:bg-pink-500/20">
+                  Logout
+                </button>
+              </form>
             </div>
           </header>
 

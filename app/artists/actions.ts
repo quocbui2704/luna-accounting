@@ -2,8 +2,11 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { requireWorkspace } from "@/lib/auth/require-session";
 
 export async function createArtist(formData: FormData) {
+  const session = await requireWorkspace();
+
   const name = String(formData.get("name") || "");
   const email = String(formData.get("email") || "");
   const country = String(formData.get("country") || "");
@@ -21,6 +24,7 @@ export async function createArtist(formData: FormData) {
       country,
       status,
       notes,
+      organizationId: session.organizationId,
     },
   });
 

@@ -2,8 +2,11 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { requireWorkspace } from "@/lib/auth/require-session";
 
 export async function createCatalogAsset(formData: FormData) {
+  const session = await requireWorkspace();
+
   const title = String(formData.get("title") || "").trim();
   const artistId = String(formData.get("artistId") || "") || null;
   const artistName = String(formData.get("artistName") || "").trim();
@@ -25,6 +28,7 @@ export async function createCatalogAsset(formData: FormData) {
       status,
       ownership,
       notes,
+      organizationId: session.organizationId,
     },
   });
 

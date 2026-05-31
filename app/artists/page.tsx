@@ -1,6 +1,7 @@
 import AppShell from "../components/AppShell";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { requireWorkspace } from "@/lib/auth/require-session";
 import { createArtist, deleteArtist } from "./actions";
 
 type ArtistItem = {
@@ -14,7 +15,10 @@ type ArtistItem = {
 };
 
 export default async function ArtistsPage() {
+  const session = await requireWorkspace();
+
   const artists = (await prisma.artist.findMany({
+    where: session.isPlatformAdmin ? {} : { organizationId: session.organizationId },
     orderBy: { createdAt: "desc" },
     include: { splits: true },
   })) as ArtistItem[];
