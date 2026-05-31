@@ -1,0 +1,202 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id           String        @id @default(cuid())
+  name         String
+  type         String        // Income | Expense | Transfer
+  color        String?
+  createdAt    DateTime      @default(now())
+
+  transactions Transaction[]
+}
+
+model Counterparty {
+  id           String        @id @default(cuid())
+  name         String
+  type         String        // Artist | Label | Partner | Vendor | Platform
+  email        String?
+  notes        String?
+  createdAt    DateTime      @default(now())
+
+  transactions Transaction[]
+}
+
+model Transaction {
+  id             String        @id @default(cuid())
+  type           String        // Income | Expense | Transfer
+  amount         Float
+  currency       String        @default("USD")
+  description    String?
+  reference      String?
+  status         String        @default("Completed") // Draft | Pending | Completed | Cancelled
+
+  categoryId     String?
+  counterpartyId String?
+
+  category       Category?     @relation(fields: [categoryId], references: [id])
+  counterparty   Counterparty? @relation(fields: [counterpartyId], references: [id])
+
+  transactionDate DateTime     @default(now())
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+}
+
+
+model Artist {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?
+  country   String?
+  status    String   @default("Active")
+  notes     String?
+  createdAt DateTime @default(now())
+
+  splits    RevenueSplit[]
+  payouts   Payout[]
+  catalogAssets CatalogAsset[]
+  statements RoyaltyStatement[]
+}
+
+model RevenueSplit {
+  id             String   @id @default(cuid())
+  title          String
+  trackTitle     String?
+  artistName     String?
+  isrc           String?
+  upc            String?
+  artistPercent  Float
+  companyPercent Float
+  status         String   @default("Active")
+
+  artistId       String
+  artist         Artist   @relation(fields: [artistId], references: [id])
+
+  catalogAssetId String?
+  catalogAsset   CatalogAsset? @relation(fields: [catalogAssetId], references: [id])
+
+  calculations   RoyaltyCalculation[]
+
+  createdAt      DateTime @default(now())
+}
+
+
+model ReportImport {
+  id          String   @id @default(cuid())
+  fileName    String
+  platform    String?
+  period      String?
+  status      String   @default("Imported")
+  totalRevenue Float   @default(0)
+  totalRows    Int     @default(0)
+  matchedRows  Int     @default(0)
+  createdAt   DateTime @default(now())
+
+  rows        ReportRow[]
+}
+
+model ReportRow {
+  id          String   @id @default(cuid())
+
+  reportId    String
+  report      ReportImport @relation(fields: [reportId], references: [id])
+
+  title       String?
+  artist      String?
+  isrc        String?
+  upc         String?
+  platform    String?
+  country     String?
+  streams     Int?
+  revenue     Float
+  currency    String @default("USD")
+  period      String?
+
+  matchStatus String @default("Unmatched")
+
+  calculation RoyaltyCalculation?
+
+  createdAt   DateTime @default(now())
+}
+
+model RoyaltyCalculation {
+  id            String   @id @default(cuid())
+
+  reportRowId   String   @unique
+  reportRow     ReportRow @relation(fields: [reportRowId], references: [id])
+
+  splitId        String
+  split          RevenueSplit @relation(fields: [splitId], references: [id])
+
+  grossRevenue   Float
+  artistAmount   Float
+  companyAmount  Float
+  currency       String @default("USD")
+  status         String @default("Pending Payout")
+
+  createdAt      DateTime @default(now())
+}
+
+
+model Payout {
+  id          String   @id @default(cuid())
+
+  artistId    String
+  artist      Artist   @relation(fields: [artistId], references: [id])
+
+  amount      Float
+  currency    String   @default("USD")
+  period      String?
+  status      String   @default("Pending") // Pending | Approved | Paid | Cancelled
+  method      String?
+  note        String?
+
+  paidAt      DateTime?
+  createdAt   DateTime @default(now())
+}
+
+
+model CatalogAsset {
+  id            String   @id @default(cuid())
+  title         String
+  artistName    String?
+  isrc          String?
+  upc           String?
+  platformId    String?
+  status        String   @default("Active")
+  ownership     String?
+  notes         String?
+
+  artistId      String?
+  artist        Artist?  @relation(fields: [artistId], references: [id])
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  splits        RevenueSplit[]
+}
+
+
+model RoyaltyStatement {
+  id            String   @id @default(cuid())
+
+  artistId      String
+  artist        Artist   @relation(fields: [artistId], references: [id])
+
+  period        String
+  grossRevenue  Float
+  artistAmount  Float
+  companyAmount Float
+  paidAmount    Float   @default(0)
+  outstanding   Float
+  currency      String  @default("USD")
+  status        String  @default("Draft") // Draft | Sent | Paid | Archived
+
+  createdAt     DateTime @default(now())
+}
