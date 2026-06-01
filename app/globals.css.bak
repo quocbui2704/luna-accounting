@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+html,
+body {
+  background: #050008;
+  color: white;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(236,72,153,.20), transparent 30%),
+    radial-gradient(circle at 85% 10%, rgba(168,85,247,.14), transparent 28%),
+    #050008;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  background: #100815 !important;
+  border: 1px solid rgba(236,72,153,.18) !important;
+  color: white !important;
+  border-radius: 14px !important;
+  padding: 12px 14px !important;
+  outline: none !important;
+}
+
+button {
+  border-radius: 14px;
+}
+
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  aside,
+  header,
+  button {
+    display: none !important;
+  }
+
+  main,
+  section,
+  div {
+    box-shadow: none !important;
+  }
+
+  a {
+    color: black !important;
+    text-decoration: none !important;
+  }
+}

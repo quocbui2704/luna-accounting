@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { requireWorkspace } from "@/lib/auth/require-session";
 import { revalidatePath } from "next/cache";
 
 export async function generateStatement(formData: FormData) {
@@ -49,6 +50,60 @@ export async function generateStatement(formData: FormData) {
       currency: "USD",
       status: outstanding <= 0 ? "Paid" : "Draft",
     },
+  });
+
+  revalidatePath("/statements");
+}
+
+export async function recalculateStatement(statementId: string) {
+  const session = await requireWorkspace();
+
+  const statement = await prisma.royaltyStatement.findFirst({
+    where: {
+      id: statementId,
+      ...(session.isPlatformAdmin ? {} : { organizationId: session.organizationId }),
+    },
+  });
+
+  if (!statement) {
+    throw new Error("Statement not found");
+  }
+
+  const calculations = await prisma.royaltyCalculation.findMany({
+    where: {
+      ...(session.isPlatformAdmin ? {} : { organizationId: session.organizationId }),
+      split: {
+        artistId: statement.artistId,
+      },
+      reportRow: {
+        period: statement.period,
+      },
+    },
+  });
+
+  const grossRevenue = calculations.reduce((sum, item) => sum + item.grossRevenue, 0);
+  const artistAmount = calculations.reduce((sum, item) => sum + item.artistAmount, 0);
+  const companyAmount = calculations.reduce((sum, item) => sum + item.companyAmount, 0);
+  const outstanding = artistAmount - statement.paidAmount;
+
+  await prisma.royaltyStatement.update({
+    where: { id: statement.id },
+    data: {
+      grossRevenue,
+      artistAmount,
+      companyAmount,
+      outstanding,
+      status: outstanding <= 0 ? "Paid" : "Pending",
+    },
+  });
+
+  revalidatePath(`/statements/${statement.id}`);
+  revalidatePath("/statements");
+}
+
+export async function deleteStatement(id: string) {
+  await prisma.royaltyStatement.delete({
+    where: { id },
   });
 
   revalidatePath("/statements");

@@ -56,6 +56,7 @@ export default async function StatementDetailPage({ params }: PageProps) {
 
   return (
     <AppShell>
+      <div data-statement-pdf className="rounded-[28px] bg-[#050008] p-2 text-white">
       <div className="mb-8 flex items-end justify-between gap-6">
         <div>
           <Link href="/statements" className="text-sm font-bold text-pink-300 hover:underline">
@@ -78,11 +79,11 @@ export default async function StatementDetailPage({ params }: PageProps) {
         <PdfButton
           artistName={statement.artist.name}
           period={statement.period}
-          grossRevenue={statement.grossRevenue}
-          artistAmount={statement.artistAmount}
-          companyAmount={statement.companyAmount}
+          grossRevenue={rows.reduce((sum, item) => sum + item.grossRevenue, 0)}
+          artistAmount={rows.reduce((sum, item) => sum + item.artistAmount, 0)}
+          companyAmount={rows.reduce((sum, item) => sum + item.companyAmount, 0)}
           paidAmount={statement.paidAmount}
-          outstanding={statement.outstanding}
+          outstanding={rows.reduce((sum, item) => sum + item.artistAmount, 0) - statement.paidAmount}
           currency={statement.currency}
           rows={rows.map((row) => ({
             title: row.reportRow.title || row.splitTitle,
@@ -98,17 +99,17 @@ export default async function StatementDetailPage({ params }: PageProps) {
       <div className="grid gap-4 md:grid-cols-5">
         <div className="rounded-2xl border border-pink-400/10 bg-white/[0.045] p-5">
           <div className="text-xs font-bold uppercase text-white/35">Gross Revenue</div>
-          <div className="mt-3 text-3xl font-black">{money(statement.grossRevenue, statement.currency)}</div>
+          <div className="mt-3 text-3xl font-black">{money(rows.reduce((sum, item) => sum + item.grossRevenue, 0), statement.currency)}</div>
         </div>
 
         <div className="rounded-2xl border border-pink-400/10 bg-white/[0.045] p-5">
           <div className="text-xs font-bold uppercase text-white/35">Artist Share</div>
-          <div className="mt-3 text-3xl font-black text-pink-300">{money(statement.artistAmount, statement.currency)}</div>
+          <div className="mt-3 text-3xl font-black text-pink-300">{money(rows.reduce((sum, item) => sum + item.artistAmount, 0), statement.currency)}</div>
         </div>
 
         <div className="rounded-2xl border border-violet-400/10 bg-violet-500/[0.06] p-5">
           <div className="text-xs font-bold uppercase text-white/35">Company Share</div>
-          <div className="mt-3 text-3xl font-black">{money(statement.companyAmount, statement.currency)}</div>
+          <div className="mt-3 text-3xl font-black">{money(rows.reduce((sum, item) => sum + item.companyAmount, 0), statement.currency)}</div>
         </div>
 
         <div className="rounded-2xl border border-emerald-400/10 bg-emerald-500/[0.06] p-5">
@@ -118,7 +119,7 @@ export default async function StatementDetailPage({ params }: PageProps) {
 
         <div className="rounded-2xl border border-red-400/10 bg-red-500/[0.06] p-5">
           <div className="text-xs font-bold uppercase text-white/35">Outstanding</div>
-          <div className="mt-3 text-3xl font-black">{money(statement.outstanding, statement.currency)}</div>
+          <div className="mt-3 text-3xl font-black">{money(rows.reduce((sum, item) => sum + item.artistAmount, 0) - statement.paidAmount, statement.currency)}</div>
         </div>
       </div>
 
@@ -162,6 +163,7 @@ export default async function StatementDetailPage({ params }: PageProps) {
           )}
         </div>
       </section>
+      </div>
     </AppShell>
   );
 }

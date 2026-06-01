@@ -52,3 +52,97 @@ export async function deleteRevenueSplit(id: string) {
 
   revalidatePath("/splits");
 }
+
+export async function updateRevenueSplitPercent(splitId: string, formData: FormData) {
+  const session = await requireWorkspace();
+
+  const artistPercent = Number(formData.get("artistPercent") || 0);
+  const companyPercent = Number(formData.get("companyPercent") || 0);
+
+  if (artistPercent < 0 || companyPercent < 0 || artistPercent + companyPercent <= 0) {
+    throw new Error("Invalid split percentage");
+  }
+
+  const split = await prisma.revenueSplit.findFirst({
+    where: {
+      id: splitId,
+      ...(session.isPlatformAdmin ? {} : { organizationId: session.organizationId }),
+    },
+  });
+
+  if (!split) {
+    throw new Error("Split not found");
+  }
+
+  await prisma.revenueSplit.update({
+    where: { id: split.id },
+    data: {
+      artistPercent,
+      companyPercent,
+    },
+  });
+
+  const calculations = await prisma.royaltyCalculation.findMany({
+    where: {
+      splitId: split.id,
+      ...(session.isPlatformAdmin ? {} : { organizationId: session.organizationId }),
+    },
+    include: { reportRow: true },
+  });
+
+  for (const calculation of calculations) {
+    await prisma.royaltyCalculation.update({
+      where: { id: calculation.id },
+      data: {
+        artistAmount: calculation.grossRevenue * (artistPercent / 100),
+        companyAmount: calculation.grossRevenue * (companyPercent / 100),
+      },
+    });
+  }
+
+  const affectedPeriods = Array.from(
+    new Set(calculations.map((item) => item.reportRow.period).filter(Boolean) as string[])
+  );
+
+  for (const period of affectedPeriods) {
+    const artistCalcs = await prisma.royaltyCalculation.findMany({
+      where: {
+        ...(session.isPlatformAdmin ? {} : { organizationId: session.organizationId }),
+        split: { artistId: split.artistId },
+        reportRow: { period },
+      },
+    });
+
+    const statement = await prisma.royaltyStatement.findFirst({
+      where: {
+        ...(session.isPlatformAdmin ? {} : { organizationId: session.organizationId }),
+        artistId: split.artistId,
+        period,
+      },
+    });
+
+    if (!statement) continue;
+
+    const grossRevenue = artistCalcs.reduce((sum, item) => sum + item.grossRevenue, 0);
+    const artistAmount = artistCalcs.reduce((sum, item) => sum + item.artistAmount, 0);
+    const companyAmount = artistCalcs.reduce((sum, item) => sum + item.companyAmount, 0);
+    const outstanding = artistAmount - statement.paidAmount;
+
+    await prisma.royaltyStatement.update({
+      where: { id: statement.id },
+      data: {
+        grossRevenue,
+        artistAmount,
+        companyAmount,
+        outstanding,
+        status: outstanding <= 0 ? "Paid" : statement.status,
+      },
+    });
+  }
+
+  revalidatePath("/splits");
+  revalidatePath("/reports");
+  revalidatePath("/statements");
+  revalidatePath("/payouts");
+  revalidatePath("/");
+}

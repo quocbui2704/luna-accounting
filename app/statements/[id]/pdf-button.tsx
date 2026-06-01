@@ -12,6 +12,30 @@ type Row = {
   company: number;
 };
 
+type Props = {
+  artistName: string;
+  period: string;
+  grossRevenue: number;
+  artistAmount: number;
+  companyAmount: number;
+  paidAmount: number;
+  outstanding: number;
+  currency: string;
+  rows: Row[];
+};
+
+function money(amount: number, currency = "USD") {
+  return `${currency} ${Number(amount || 0).toLocaleString()}`;
+}
+
+function safeText(value: string) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D");
+}
+
 export default function PdfButton({
   artistName,
   period,
@@ -22,69 +46,76 @@ export default function PdfButton({
   outstanding,
   currency,
   rows,
-}: {
-  artistName: string;
-  period: string;
-  grossRevenue: number;
-  artistAmount: number;
-  companyAmount: number;
-  paidAmount: number;
-  outstanding: number;
-  currency: string;
-  rows: Row[];
-}) {
-  const money = (n: number) => `${currency} ${n.toLocaleString()}`;
-
+}: Props) {
   function exportPdf() {
-    const doc = new jsPDF();
+    const pdf = new jsPDF("p", "mm", "a4");
 
-    doc.setFontSize(10);
-    doc.text("LUNA ACCOUNTING", 14, 15);
-    doc.text("Soul Music Group / Orbital Music Group", 14, 22);
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(10);
+    pdf.text("LUNA ACCOUNTING", 14, 16);
 
-    doc.setFontSize(22);
-    doc.text("Royalty Statement", 14, 38);
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(9);
+    pdf.text("Soul Music Group / Orbital Music Group", 14, 23);
 
-    doc.setFontSize(11);
-    doc.text(`Artist: ${artistName}`, 14, 50);
-    doc.text(`Period: ${period}`, 14, 57);
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(22);
+    pdf.text("Royalty Statement", 14, 38);
 
-    autoTable(doc, {
-      startY: 70,
+    pdf.setFontSize(10);
+    pdf.setFont("helvetica", "normal");
+    pdf.text(`Artist: ${safeText(artistName)}`, 14, 50);
+    pdf.text(`Period: ${period}`, 14, 57);
+
+    autoTable(pdf, {
+      startY: 72,
       head: [["Metric", "Amount"]],
       body: [
-        ["Gross Revenue", money(grossRevenue)],
-        ["Artist Share", money(artistAmount)],
-        ["Company Share", money(companyAmount)],
-        ["Paid", money(paidAmount)],
-        ["Outstanding", money(outstanding)],
+        ["Gross Revenue", money(grossRevenue, currency)],
+        ["Artist Share", money(artistAmount, currency)],
+        ["Company Share", money(companyAmount, currency)],
+        ["Paid", money(paidAmount, currency)],
+        ["Outstanding", money(outstanding, currency)],
       ],
-      headStyles: { fillColor: [236, 72, 153] },
+      theme: "striped",
+      headStyles: { fillColor: [236, 72, 153], textColor: 255 },
+      styles: { font: "helvetica", fontSize: 9 },
     });
 
-    autoTable(doc, {
-      startY: (doc as any).lastAutoTable.finalY + 12,
+    autoTable(pdf, {
+      startY: (pdf as any).lastAutoTable.finalY + 14,
       head: [["Title", "Platform", "Country", "Gross", "Artist", "Company"]],
       body: rows.map((r) => [
-        r.title,
-        r.platform,
-        r.country,
-        money(r.gross),
-        money(r.artist),
-        money(r.company),
+        safeText(r.title),
+        safeText(r.platform),
+        safeText(r.country),
+        money(r.gross, currency),
+        money(r.artist, currency),
+        money(r.company, currency),
       ]),
-      headStyles: { fillColor: [168, 85, 247] },
+      theme: "striped",
+      headStyles: { fillColor: [168, 85, 247], textColor: 255 },
+      styles: { font: "helvetica", fontSize: 7 },
+      columnStyles: {
+        0: { cellWidth: 43 },
+        1: { cellWidth: 25 },
+        2: { cellWidth: 18 },
+        3: { cellWidth: 28 },
+        4: { cellWidth: 28 },
+        5: { cellWidth: 28 },
+      },
     });
 
-    doc.save(`${artistName.replace(/[^a-zA-Z0-9_-]/g, "_")}_Statement_${period}.pdf`);
+    pdf.save(`${safeText(artistName).replace(/[^a-zA-Z0-9_-]/g, "_")}_Statement_${period}.pdf`);
   }
 
   return (
     <button
+      type="button"
       onClick={exportPdf}
-      className="rounded-2xl bg-pink-500 px-5 py-3 text-sm font-black uppercase text-white hover:bg-pink-400"
+      className="rounded-xl bg-pink-500 px-4 py-2 text-sm font-bold text-white hover:bg-pink-400"
     >
-      Export PDF
+      Xuất PDF
     </button>
   );
 }

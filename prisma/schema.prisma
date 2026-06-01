@@ -8,55 +8,51 @@ datasource db {
 }
 
 model Category {
-  id           String        @id @default(cuid())
-  name         String
-  type         String        // Income | Expense | Transfer
-  color        String?
-  createdAt    DateTime      @default(now())
+  id        String   @id @default(cuid())
+  name      String
+  type      String // Income | Expense | Transfer
+  color     String?
+  createdAt DateTime @default(now())
 
-  transactions Transaction[]
+  transactions   Transaction[]
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id])
-
 }
 
 model Counterparty {
-  id           String        @id @default(cuid())
-  name         String
-  type         String        // Artist | Label | Partner | Vendor | Platform
-  email        String?
-  notes        String?
-  createdAt    DateTime      @default(now())
+  id        String   @id @default(cuid())
+  name      String
+  type      String // Artist | Label | Partner | Vendor | Platform
+  email     String?
+  notes     String?
+  createdAt DateTime @default(now())
 
-  transactions Transaction[]
+  transactions   Transaction[]
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id])
-
 }
 
 model Transaction {
-  id             String        @id @default(cuid())
-  type           String        // Income | Expense | Transfer
-  amount         Float
-  currency       String        @default("USD")
-  description    String?
-  reference      String?
-  status         String        @default("Completed") // Draft | Pending | Completed | Cancelled
+  id          String  @id @default(cuid())
+  type        String // Income | Expense | Transfer
+  amount      Float
+  currency    String  @default("USD")
+  description String?
+  reference   String?
+  status      String  @default("Completed") // Draft | Pending | Completed | Cancelled
 
   categoryId     String?
   counterpartyId String?
 
-  category       Category?     @relation(fields: [categoryId], references: [id])
-  counterparty   Counterparty? @relation(fields: [counterpartyId], references: [id])
+  category     Category?     @relation(fields: [categoryId], references: [id])
+  counterparty Counterparty? @relation(fields: [counterpartyId], references: [id])
 
-  transactionDate DateTime     @default(now())
-  createdAt        DateTime    @default(now())
-  updatedAt        DateTime    @updatedAt
-  organizationId String?
-  organization   Organization? @relation(fields: [organizationId], references: [id])
-
+  transactionDate DateTime      @default(now())
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  organizationId  String?
+  organization    Organization? @relation(fields: [organizationId], references: [id])
 }
-
 
 model Artist {
   id        String   @id @default(cuid())
@@ -67,17 +63,18 @@ model Artist {
   notes     String?
   createdAt DateTime @default(now())
 
-  splits    RevenueSplit[]
-  payouts   Payout[]
-  catalogAssets CatalogAsset[]
-  statements RoyaltyStatement[]
+  splits         RevenueSplit[]
+  payouts        Payout[]
+  catalogAssets  CatalogAsset[]
+  statements     RoyaltyStatement[]
   organizationId String?
-  organization   Organization? @relation(fields: [organizationId], references: [id])
+  organization   Organization?      @relation(fields: [organizationId], references: [id])
 
+  users User[]
 }
 
 model RevenueSplit {
-  id             String   @id @default(cuid())
+  id             String  @id @default(cuid())
   title          String
   trackTitle     String?
   artistName     String?
@@ -85,179 +82,171 @@ model RevenueSplit {
   upc            String?
   artistPercent  Float
   companyPercent Float
-  status         String   @default("Active")
+  status         String  @default("Active")
 
-  artistId       String
-  artist         Artist   @relation(fields: [artistId], references: [id])
+  artistId String
+  artist   Artist @relation(fields: [artistId], references: [id])
 
   catalogAssetId String?
   catalogAsset   CatalogAsset? @relation(fields: [catalogAssetId], references: [id])
 
-  calculations   RoyaltyCalculation[]
+  calculations RoyaltyCalculation[]
 
-  createdAt      DateTime @default(now())
+  createdAt      DateTime      @default(now())
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id])
-
 }
 
-
 model ReportImport {
-  id          String   @id @default(cuid())
-  fileName    String
-  platform    String?
-  period      String?
-  status      String   @default("Imported")
-  totalRevenue Float   @default(0)
-  totalRows    Int     @default(0)
-  matchedRows  Int     @default(0)
-  createdAt   DateTime @default(now())
+  id           String   @id @default(cuid())
+  fileName     String
+  platform     String?
+  period       String?
+  status       String   @default("Imported")
+  totalRevenue Float    @default(0)
+  totalRows    Int      @default(0)
+  matchedRows  Int      @default(0)
+  createdAt    DateTime @default(now())
 
-  rows        ReportRow[]
+  rows           ReportRow[]
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id])
-
 }
 
 model ReportRow {
-  id          String   @id @default(cuid())
+  id String @id @default(cuid())
 
-  reportId    String
-  report      ReportImport @relation(fields: [reportId], references: [id])
+  reportId String
+  report   ReportImport @relation(fields: [reportId], references: [id])
 
-  title       String?
-  artist      String?
-  isrc        String?
-  upc         String?
-  platform    String?
-  country     String?
-  streams     Int?
-  revenue     Float
-  currency    String @default("USD")
-  period      String?
+  title    String?
+  artist   String?
+  isrc     String?
+  upc      String?
+  platform String?
+  country  String?
+  streams  Int?
+  revenue  Float
+  currency String  @default("USD")
+  period   String?
 
   matchStatus String @default("Unmatched")
 
   calculation RoyaltyCalculation?
 
-  createdAt   DateTime @default(now())
+  createdAt      DateTime      @default(now())
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id])
-
 }
 
 model RoyaltyCalculation {
-  id            String   @id @default(cuid())
+  id String @id @default(cuid())
 
-  reportRowId   String   @unique
-  reportRow     ReportRow @relation(fields: [reportRowId], references: [id])
+  reportRowId String    @unique
+  reportRow   ReportRow @relation(fields: [reportRowId], references: [id])
 
-  splitId        String
-  split          RevenueSplit @relation(fields: [splitId], references: [id])
+  splitId String
+  split   RevenueSplit @relation(fields: [splitId], references: [id])
 
-  grossRevenue   Float
-  artistAmount   Float
-  companyAmount  Float
-  currency       String @default("USD")
-  status         String @default("Pending Payout")
+  grossRevenue  Float
+  artistAmount  Float
+  companyAmount Float
+  currency      String @default("USD")
+  status        String @default("Pending Payout")
 
-  createdAt      DateTime @default(now())
+  createdAt      DateTime      @default(now())
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id])
-
 }
-
 
 model Payout {
-  id          String   @id @default(cuid())
+  id String @id @default(cuid())
 
-  artistId    String
-  artist      Artist   @relation(fields: [artistId], references: [id])
+  artistId String
+  artist   Artist @relation(fields: [artistId], references: [id])
 
-  amount      Float
-  currency    String   @default("USD")
-  period      String?
-  status      String   @default("Pending") // Pending | Approved | Paid | Cancelled
-  method      String?
-  note        String?
+  amount   Float
+  currency String  @default("USD")
+  period   String?
+  status   String  @default("Pending") // Pending | Approved | Paid | Cancelled
+  method   String?
+  note     String?
 
-  paidAt      DateTime?
-  createdAt   DateTime @default(now())
+  paidAt         DateTime?
+  createdAt      DateTime      @default(now())
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id])
-
 }
-
 
 model CatalogAsset {
-  id            String   @id @default(cuid())
-  title         String
-  artistName    String?
-  isrc          String?
-  upc           String?
-  platformId    String?
-  status        String   @default("Active")
-  ownership     String?
-  notes         String?
+  id         String  @id @default(cuid())
+  title      String
+  artistName String?
+  isrc       String?
+  upc        String?
+  platformId String?
+  status     String  @default("Active")
+  ownership  String?
+  notes      String?
 
-  artistId      String?
-  artist        Artist?  @relation(fields: [artistId], references: [id])
+  artistId String?
+  artist   Artist? @relation(fields: [artistId], references: [id])
 
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  splits        RevenueSplit[]
+  splits         RevenueSplit[]
   organizationId String?
-  organization   Organization? @relation(fields: [organizationId], references: [id])
-
+  organization   Organization?  @relation(fields: [organizationId], references: [id])
 }
 
-
 model RoyaltyStatement {
-  id            String   @id @default(cuid())
+  id String @id @default(cuid())
 
-  artistId      String
-  artist        Artist   @relation(fields: [artistId], references: [id])
+  artistId String
+  artist   Artist @relation(fields: [artistId], references: [id])
 
   period        String
   grossRevenue  Float
   artistAmount  Float
   companyAmount Float
-  paidAmount    Float   @default(0)
+  paidAmount    Float  @default(0)
   outstanding   Float
-  currency      String  @default("USD")
-  status        String  @default("Draft") // Draft | Sent | Paid | Archived
+  currency      String @default("USD")
+  status        String @default("Draft") // Draft | Sent | Paid | Archived
 
-  createdAt     DateTime @default(now())
-
-  @@unique([artistId, period])
+  createdAt      DateTime      @default(now())
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id])
 
+  @@unique([artistId, period])
 }
 
-
 model Organization {
-  id        String   @id @default(cuid())
-  name      String
-  slug      String   @unique
-  plan      String   @default("Starter")
-  status    String   @default("Active")
-  createdAt DateTime @default(now())
+  id           String   @id @default(cuid())
+  name         String
+  slug         String   @unique
+  plan         String   @default("Starter")
+  status       String   @default("Active")
+  logoUrl      String?
+  website      String?
+  primaryColor String   @default("#EC4899")
+  currency     String   @default("USD")
+  timezone     String   @default("UTC")
+  createdAt    DateTime @default(now())
 
-  memberships Membership[]
-  artists Artist[]
-  catalogAssets CatalogAsset[]
-  categories Category[]
-  counterparties Counterparty[]
-  transactions Transaction[]
-  reportImports ReportImport[]
-  reportRows ReportRow[]
+  memberships         Membership[]
+  artists             Artist[]
+  catalogAssets       CatalogAsset[]
+  categories          Category[]
+  counterparties      Counterparty[]
+  transactions        Transaction[]
+  reportImports       ReportImport[]
+  reportRows          ReportRow[]
   royaltyCalculations RoyaltyCalculation[]
-  revenueSplits RevenueSplit[]
-  payouts Payout[]
-  royaltyStatements RoyaltyStatement[]
-
+  revenueSplits       RevenueSplit[]
+  payouts             Payout[]
+  royaltyStatements   RoyaltyStatement[]
 }
 
 model User {
@@ -266,22 +255,24 @@ model User {
   email     String   @unique
   password  String
   role      String   @default("User") // PlatformAdmin | User
+  artistId  String?
+  artist    Artist?  @relation(fields: [artistId], references: [id])
   createdAt DateTime @default(now())
 
   memberships Membership[]
 }
 
 model Membership {
-  id             String       @id @default(cuid())
+  id String @id @default(cuid())
 
-  userId         String
-  user           User         @relation(fields: [userId], references: [id])
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
 
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id])
 
-  role           String       @default("OrgOwner") // OrgOwner | OrgAdmin | Finance | Viewer | Artist
-  createdAt      DateTime     @default(now())
+  role      String   @default("OrgOwner") // OrgOwner | OrgAdmin | Finance | Viewer | Artist
+  createdAt DateTime @default(now())
 
   @@unique([userId, organizationId])
 }

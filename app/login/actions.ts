@@ -46,6 +46,10 @@ export async function login(formData: FormData) {
   cookieStore.set("luna_org_id", membership.organizationId, { path: "/" });
   cookieStore.set("luna_role", membership.role, { path: "/" });
 
+  if (membership.role === "Artist") {
+    redirect("/portal");
+  }
+
   redirect("/");
 }
 

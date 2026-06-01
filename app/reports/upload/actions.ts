@@ -3,10 +3,51 @@
 import { prisma } from "@/lib/prisma";
 import { normalizeRevenueRows, parseCsv } from "@/lib/csv";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireWorkspace } from "@/lib/auth/require-session";
 
 function norm(value?: string | null) {
   return String(value || "").trim().toLowerCase();
+}
+
+async function readReportText(file: File) {
+  const buffer = Buffer.from(await file.arrayBuffer());
+
+  const isUtf16Le =
+    buffer.length >= 2 &&
+    ((buffer[0] === 0xff && buffer[1] === 0xfe) ||
+      buffer.includes(Buffer.from([0x00])));
+
+  if (isUtf16Le) {
+    return buffer.toString("utf16le").replace(/^\uFEFF/, "");
+  }
+
+  return buffer.toString("utf8").replace(/^\uFEFF/, "");
+}
+
+function normalizeTabExcel(text: string) {
+  // Distributor exports sometimes use .xls extension but content is UTF-16 TSV.
+  const firstLine = text.split(/\r?\n/)[0] || "";
+  const looksTsv = firstLine.includes("\t");
+
+  if (!looksTsv) return text;
+
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  return lines
+    .map((line) =>
+      line
+        .split("\t")
+        .map((cell) => {
+          const cleaned = cell.replace(/^"|"$/g, "").replace(/"/g, '""');
+          return `"${cleaned}"`;
+        })
+        .join(",")
+    )
+    .join("\n");
 }
 
 async function findSplit(
@@ -38,6 +79,73 @@ async function findSplit(
   );
 }
 
+
+async function findOrCreateAutoSplit(
+  row: {
+    title?: string | null;
+    artist?: string | null;
+    isrc?: string | null;
+    upc?: string | null;
+  },
+  organizationId: string | null
+) {
+  const existing = await findSplit(
+    {
+      title: row.title || "",
+      artist: row.artist || "",
+      isrc: row.isrc || "",
+      upc: row.upc || "",
+    },
+    organizationId
+  );
+
+  if (existing) return existing;
+
+  const title = String(row.title || "Untitled").trim();
+  const artistName = String(row.artist || "Unknown Artist").trim();
+  const isrc = String(row.isrc || "").trim();
+  const upc = String(row.upc || "").trim();
+
+  // Avoid creating empty garbage splits if report row has no useful identity.
+  if (!title && !isrc && !upc) return null;
+
+  const existingArtists = await prisma.artist.findMany({
+    where: organizationId ? { organizationId } : {},
+  });
+
+  let artist = existingArtists.find(
+    (item) => norm(item.name) === norm(artistName)
+  ) || null;
+
+  if (!artist) {
+    artist = await prisma.artist.create({
+      data: {
+        name: artistName,
+        status: "Active",
+        organizationId,
+      } as any,
+    });
+  }
+
+  const splitTitle = title || isrc || upc || "Untitled";
+
+  return prisma.revenueSplit.create({
+    data: {
+      title: splitTitle,
+      trackTitle: title,
+      artistName,
+      isrc,
+      upc,
+      artistId: artist.id,
+      artistPercent: 80,
+      companyPercent: 20,
+      status: "Active",
+      organizationId,
+    } as any,
+    include: { artist: true },
+  });
+}
+
 export async function uploadRevenueReport(formData: FormData) {
   const session = await requireWorkspace();
   const orgId = session.organizationId;
@@ -50,7 +158,7 @@ export async function uploadRevenueReport(formData: FormData) {
     throw new Error("CSV file is required");
   }
 
-  const text = await file.text();
+  const text = normalizeTabExcel(await readReportText(file));
   const rawRows = parseCsv(text);
   const rows = normalizeRevenueRows(rawRows);
 
@@ -94,12 +202,15 @@ export async function uploadRevenueReport(formData: FormData) {
       },
     });
 
-    const split = await findSplit({
-      title: reportRow.title || "",
-      artist: reportRow.artist || "",
-      isrc: reportRow.isrc || "",
-      upc: reportRow.upc || "",
-    }, orgId);
+    const split = await findOrCreateAutoSplit(
+      {
+        title: reportRow.title || "",
+        artist: reportRow.artist || "",
+        isrc: reportRow.isrc || "",
+        upc: reportRow.upc || "",
+      },
+      orgId
+    );
 
     if (split) {
       matchedRows += 1;
@@ -149,4 +260,6 @@ export async function uploadRevenueReport(formData: FormData) {
   revalidatePath("/reports/upload");
   revalidatePath("/transactions");
   revalidatePath("/");
+
+  redirect("/reports?uploaded=1");
 }

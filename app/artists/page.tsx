@@ -1,3 +1,4 @@
+import { useT } from "@/lib/use-t";
 import AppShell from "../components/AppShell";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
@@ -15,6 +16,7 @@ type ArtistItem = {
 };
 
 export default async function ArtistsPage() {
+  const t = await useT();
   const session = await requireWorkspace();
 
   const artists = (await prisma.artist.findMany({
@@ -31,11 +33,11 @@ export default async function ArtistsPage() {
         </div>
 
         <h1 className="mt-3 text-5xl font-black tracking-[-0.06em] text-white">
-          Artists
+          {t.artists}
         </h1>
 
         <p className="mt-3 max-w-2xl text-white/45">
-          Manage artists, partners and royalty recipients before building revenue split contracts.
+          {t.artistManagementDesc}
         </p>
       </div>
 
@@ -43,9 +45,9 @@ export default async function ArtistsPage() {
         action={createArtist}
         className="mt-8 grid gap-3 rounded-3xl border border-pink-400/10 bg-white/[0.045] p-5 md:grid-cols-5"
       >
-        <input name="name" placeholder="Artist / Partner name" required />
+        <input name="name" placeholder={t.artistName} required />
         <input name="email" placeholder="Email" />
-        <input name="country" placeholder="Country" />
+        <input name="country" placeholder={t.country} />
 
         <select name="status" defaultValue="Active">
           <option>Active</option>
@@ -54,10 +56,10 @@ export default async function ArtistsPage() {
           <option>Archived</option>
         </select>
 
-        <input name="notes" placeholder="Notes" />
+        <input name="notes" placeholder={t.notes} />
 
         <button className="bg-pink-500 px-4 py-3 font-black uppercase text-white hover:bg-pink-400 md:col-span-5">
-          Add Artist
+          {t.addArtist}
         </button>
       </form>
 
@@ -72,7 +74,9 @@ export default async function ArtistsPage() {
                 <Link href={`/artists/${artist.id}`} className="text-xl font-black text-white hover:text-pink-300">
                   {artist.name}
                 </Link>
-                <p className="mt-1 text-sm text-white/45">{artist.email || "No email"}</p>
+                <p className="mt-1 text-sm text-white/45">
+                  {artist.email || ("noEmail" in t ? t.noEmail : "No email")}
+                </p>
               </div>
 
               <span className="rounded-full bg-pink-500/10 px-3 py-1 text-xs font-black text-pink-200">
@@ -82,7 +86,7 @@ export default async function ArtistsPage() {
 
             <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
               <div className="rounded-2xl bg-black/25 p-3">
-                <div className="text-xs uppercase text-white/30">Country</div>
+                <div className="text-xs uppercase text-white/30">{t.country}</div>
                 <div className="mt-1 font-bold text-white">{artist.country || "-"}</div>
               </div>
 
@@ -92,9 +96,7 @@ export default async function ArtistsPage() {
               </div>
             </div>
 
-            {artist.notes && (
-              <p className="mt-4 text-sm text-white/45">{artist.notes}</p>
-            )}
+            {artist.notes && <p className="mt-4 text-sm text-white/45">{artist.notes}</p>}
 
             <form
               action={async () => {
@@ -103,7 +105,7 @@ export default async function ArtistsPage() {
               }}
             >
               <button className="mt-5 w-full bg-red-500/10 px-4 py-3 text-xs font-black uppercase text-red-300 hover:bg-red-500/20">
-                Delete
+                {t.delete}
               </button>
             </form>
           </div>
@@ -111,7 +113,7 @@ export default async function ArtistsPage() {
 
         {artists.length === 0 && (
           <div className="rounded-3xl border border-dashed border-white/10 p-8 text-center text-white/35 md:col-span-3">
-            No artists yet.
+            {t.noArtists}
           </div>
         )}
       </div>

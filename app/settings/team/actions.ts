@@ -16,12 +16,14 @@ export async function createTeamMember(formData: FormData) {
   const email = String(formData.get("email") || "").toLowerCase().trim();
   const role = String(formData.get("role") || "Viewer");
   const password = String(formData.get("password") || "123456");
+  const artistId = String(formData.get("artistId") || "") || null;
 
   if (!email) {
     throw new Error("Email is required");
   }
 
   const hash = await bcrypt.hash(password, 10);
+  const linkedArtistId = role === "Artist" ? artistId : null;
 
   const user = await prisma.user.upsert({
     where: { email },
@@ -29,13 +31,15 @@ export async function createTeamMember(formData: FormData) {
       name: name || email,
       password: hash,
       role: "User",
-    },
+      ...(linkedArtistId ? { artistId: linkedArtistId } : {}),
+    } as any,
     create: {
       name: name || email,
       email,
       password: hash,
       role: "User",
-    },
+      ...(linkedArtistId ? { artistId: linkedArtistId } : {}),
+    } as any,
   });
 
   await prisma.membership.upsert({

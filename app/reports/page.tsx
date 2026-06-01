@@ -1,5 +1,6 @@
 import AppShell from "../components/AppShell";
 import Link from "next/link";
+import { deleteReport } from "./actions";
 import { prisma } from "@/lib/prisma";
 
 function money(amount: number) {
@@ -98,7 +99,17 @@ export default async function ReportsPage() {
                 <div className="mt-1 font-black">{money(report.totalRevenue)}</div>
               </div>
             </div>
-          </div>
+            <form
+            action={async () => {
+              "use server";
+              await deleteReport(report.id);
+            }}
+          >
+            <button className="mt-5 rounded-xl bg-red-500/10 px-4 py-3 text-xs font-black uppercase text-red-300 hover:bg-red-500/20">
+              Delete Report
+            </button>
+          </form>
+        </div>
         ))}
 
         {reports.length === 0 && (

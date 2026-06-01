@@ -46,17 +46,20 @@ export default function SettingsPage() {
           </p>
         </div>
 
-        <div className="rounded-3xl border border-pink-400/10 bg-white/[0.035] p-6">
+        <Link
+          href="/settings/organization"
+          className="rounded-3xl border border-pink-400/10 bg-white/[0.045] p-6 transition hover:bg-pink-500/10"
+        >
           <div className="text-xs font-bold uppercase tracking-[0.25em] text-pink-300">
             Organization
           </div>
           <div className="mt-3 text-2xl font-black text-white">
-            Coming Soon
+            Workspace Profile
           </div>
           <p className="mt-2 text-sm text-white/45">
-            Workspace profile and branding.
+            Logo, color, currency and company details.
           </p>
-        </div>
+        </Link>
       </div>
     </AppShell>
   );

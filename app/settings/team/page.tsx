@@ -12,11 +12,17 @@ export default async function TeamPage() {
     redirect("/platform");
   }
 
-  const memberships = await prisma.membership.findMany({
-    where: { organizationId: session.organizationId },
-    orderBy: { createdAt: "desc" },
-    include: { user: true },
-  });
+  const [memberships, artists] = await Promise.all([
+    prisma.membership.findMany({
+      where: { organizationId: session.organizationId },
+      orderBy: { createdAt: "desc" },
+      include: { user: true },
+    }),
+    prisma.artist.findMany({
+      where: { organizationId: session.organizationId },
+      orderBy: { name: "asc" },
+    }),
+  ]);
 
   return (
     <AppShell>
@@ -54,6 +60,15 @@ export default async function TeamPage() {
         </select>
 
         <input name="password" placeholder="Temp password" defaultValue="123456" />
+
+        <select name="artistId" defaultValue="">
+          <option value="">Linked Artist</option>
+          {artists.map((artist) => (
+            <option key={artist.id} value={artist.id}>
+              {artist.name}
+            </option>
+          ))}
+        </select>
 
         <button className="bg-pink-500 px-4 py-3 font-black uppercase text-white hover:bg-pink-400">
           Create User

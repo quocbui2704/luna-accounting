@@ -1,9 +1,11 @@
+import { useT } from "@/lib/use-t";
 import AppShell from "../components/AppShell";
 import { prisma } from "@/lib/prisma";
 import { requireWorkspace } from "@/lib/auth/require-session";
 import { createCatalogAsset, deleteCatalogAsset } from "./actions";
 
 export default async function CatalogPage() {
+  const t = await useT();
   const session = await requireWorkspace();
   const orgWhere = session.isPlatformAdmin ? {} : { organizationId: session.organizationId };
 
@@ -15,9 +17,7 @@ export default async function CatalogPage() {
     }),
     prisma.artist.findMany({ where: orgWhere, orderBy: { name: "asc" } }),
     prisma.royaltyCalculation.findMany({
-      include: {
-        reportRow: true,
-      },
+      include: { reportRow: true },
     }),
   ]);
 
@@ -40,11 +40,11 @@ export default async function CatalogPage() {
         </div>
 
         <h1 className="mt-3 text-5xl font-black tracking-[-0.06em] text-white">
-          Catalog
+          {t.catalog}
         </h1>
 
         <p className="mt-3 max-w-3xl text-white/45">
-          Track music assets, ISRC / UPC identifiers, artist ownership and revenue matching foundation.
+          {t.catalogDesc}
         </p>
       </div>
 
@@ -52,10 +52,10 @@ export default async function CatalogPage() {
         action={createCatalogAsset}
         className="mt-8 grid gap-3 rounded-3xl border border-pink-400/10 bg-white/[0.045] p-5 md:grid-cols-6"
       >
-        <input name="title" placeholder="Track / Release title" required />
+        <input name="title" placeholder={t.trackTitle} required />
 
         <select name="artistId" defaultValue="">
-          <option value="">Linked Artist</option>
+          <option value="">{t.linkedArtist}</option>
           {artists.map((artist) => (
             <option key={artist.id} value={artist.id}>
               {artist.name}
@@ -63,7 +63,7 @@ export default async function CatalogPage() {
           ))}
         </select>
 
-        <input name="artistName" placeholder="Artist name fallback" />
+        <input name="artistName" placeholder={t.artistNameFallback} />
         <input name="isrc" placeholder="ISRC" />
         <input name="upc" placeholder="UPC" />
 
@@ -74,18 +74,24 @@ export default async function CatalogPage() {
           <option>Disputed</option>
         </select>
 
-        <input name="ownership" placeholder="Ownership: 100% master / license" className="md:col-span-3" />
-        <input name="notes" placeholder="Notes" className="md:col-span-2" />
+        <input
+          name="ownership"
+          placeholder={t.ownershipPlaceholder}
+          className="md:col-span-3"
+        />
+        <input name="notes" placeholder={t.notes} className="md:col-span-2" />
 
         <button className="bg-pink-500 px-4 py-3 font-black uppercase text-white hover:bg-pink-400">
-          Add Asset
+          {t.addAsset}
         </button>
       </form>
 
       <div className="mt-8 rounded-3xl border border-pink-400/10 bg-white/[0.035] p-5">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-black">Catalog Assets</h2>
-          <span className="text-sm text-white/35">{assets.length} assets</span>
+          <h2 className="text-xl font-black">{t.catalogAssets}</h2>
+          <span className="text-sm text-white/35">
+            {assets.length} {t.assets}
+          </span>
         </div>
 
         <div className="space-y-3">
@@ -100,7 +106,7 @@ export default async function CatalogPage() {
                 <div>
                   <h3 className="font-black text-white">{asset.title}</h3>
                   <p className="mt-1 text-sm text-white/45">
-                    {asset.artist?.name || asset.artistName || "Unknown artist"}
+                    {asset.artist?.name || asset.artistName || ("unknownArtist" in t ? t.unknownArtist : "Unknown artist")}
                   </p>
                   <p className="mt-1 text-xs text-white/30">
                     ISRC: {asset.isrc || "-"} · UPC: {asset.upc || "-"}
@@ -108,17 +114,13 @@ export default async function CatalogPage() {
                 </div>
 
                 <div>
-                  <div className="text-xs uppercase text-white/30">Revenue</div>
-                  <div className="mt-1 font-black text-pink-300">
-                    ${revenue.toLocaleString()}
-                  </div>
+                  <div className="text-xs uppercase text-white/30">{t.revenue}</div>
+                  <div className="mt-1 font-black text-pink-300">${revenue.toLocaleString()}</div>
                 </div>
 
                 <div>
-                  <div className="text-xs uppercase text-white/30">Ownership</div>
-                  <div className="mt-1 text-sm font-bold text-white">
-                    {asset.ownership || "-"}
-                  </div>
+                  <div className="text-xs uppercase text-white/30">{t.ownership}</div>
+                  <div className="mt-1 text-sm font-bold text-white">{asset.ownership || "-"}</div>
                 </div>
 
                 <form
@@ -127,8 +129,8 @@ export default async function CatalogPage() {
                     await deleteCatalogAsset(asset.id);
                   }}
                 >
-                  <button className="w-full bg-red-500/10 px-3 py-2 text-xs font-black uppercase text-red-300 hover:bg-red-500/20">
-                    Delete
+                  <button className="rounded-xl bg-red-500/10 px-4 py-2 text-xs font-black uppercase text-red-300 hover:bg-red-500/20">
+                    {t.delete}
                   </button>
                 </form>
               </div>
@@ -137,7 +139,7 @@ export default async function CatalogPage() {
 
           {assets.length === 0 && (
             <div className="rounded-2xl border border-dashed border-white/10 p-8 text-center text-white/35">
-              No catalog assets yet.
+              {t.noCatalogAssets}
             </div>
           )}
         </div>

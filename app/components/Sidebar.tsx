@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { PlayCircle, FileSpreadsheet, Library, Users,
+import {
+  PlayCircle,
+  FileSpreadsheet,
+  Library,
+  Users,
   LayoutDashboard,
   ReceiptText,
   FileText,
@@ -8,23 +12,26 @@ import { PlayCircle, FileSpreadsheet, Library, Users,
   BarChart3,
   Settings,
 } from "lucide-react";
+import { getTranslations } from "@/lib/i18n";
 
 const menu = [
-  { name: "Dashboard", href: "/", icon: LayoutDashboard },
-  { name: "Transactions", href: "/transactions", icon: ReceiptText },
-  { name: "Artists", href: "/artists", icon: Users },
-  { name: "Catalog", href: "/catalog", icon: Library },
-  { name: "Invoices", href: "/invoices", icon: FileText },
-  { name: "Payouts", href: "/payouts", icon: CreditCard },
-  { name: "Statements", href: "/statements", icon: FileSpreadsheet },
-  { name: "Royalty Runs", href: "/runs", icon: PlayCircle },
-  { name: "Revenue Splits", href: "/splits", icon: Split },
-  { name: "Reports", href: "/reports", icon: BarChart3 },
-  { name: "Health", href: "/reports/health", icon: BarChart3 },
-  { name: "Settings", href: "/settings", icon: Settings },
-];
+  { key: "dashboard", href: "/", icon: LayoutDashboard },
+  { key: "transactions", href: "/transactions", icon: ReceiptText },
+  { key: "artists", href: "/artists", icon: Users },
+  { key: "catalog", href: "/catalog", icon: Library },
+  { key: "invoices", href: "/invoices", icon: FileText },
+  { key: "payouts", href: "/payouts", icon: CreditCard },
+  { key: "statements", href: "/statements", icon: FileSpreadsheet },
+  { key: "royaltyRuns", href: "/runs", icon: PlayCircle },
+  { key: "revenueSplits", href: "/splits", icon: Split },
+  { key: "reports", href: "/reports", icon: BarChart3 },
+  { key: "health", href: "/reports/health", icon: BarChart3 },
+  { key: "settings", href: "/settings", icon: Settings },
+] as const;
 
-export default function Sidebar() {
+export default async function Sidebar() {
+  const t = await getTranslations();
+
   return (
     <aside className="sticky top-0 h-screen w-72 shrink-0 border-r border-pink-400/10 bg-[#08020c] px-5 py-6">
       <div className="mb-10 px-3">
@@ -52,7 +59,7 @@ export default function Sidebar() {
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/55 transition hover:bg-pink-500/10 hover:text-pink-100"
             >
               <Icon className="h-4 w-4" />
-              {item.name}
+              {t[item.key]}
             </Link>
           );
         })}

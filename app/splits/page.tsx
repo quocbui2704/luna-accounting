@@ -1,39 +1,26 @@
 import AppShell from "../components/AppShell";
 import { prisma } from "@/lib/prisma";
 import { requireWorkspace } from "@/lib/auth/require-session";
-import { createRevenueSplit, deleteRevenueSplit } from "./actions";
+import { createRevenueSplit, deleteRevenueSplit, updateRevenueSplitPercent } from "./actions";
 
-type ArtistOption = {
-  id: string;
-  name: string;
-};
-
-type CatalogOption = {
+type SplitRow = {
   id: string;
   title: string;
+  trackTitle: string | null;
   artistName: string | null;
-  artist: { name: string } | null;
-};
-
-type SplitItem = {
-  id: string;
-  title: string;
+  isrc: string | null;
+  upc: string | null;
   artistPercent: number;
   companyPercent: number;
   status: string;
   artist: { name: string };
-  catalogAsset: {
-    title: string;
-    isrc: string | null;
-    upc: string | null;
-  } | null;
 };
 
 export default async function SplitsPage() {
   const session = await requireWorkspace();
   const orgWhere = session.isPlatformAdmin ? {} : { organizationId: session.organizationId };
 
-  const [artists, catalogAssets, splits] = await Promise.all([
+  const [artists, catalogAssets, splits, calculations] = await Promise.all([
     prisma.artist.findMany({ where: orgWhere, orderBy: { name: "asc" } }),
     prisma.catalogAsset.findMany({
       where: orgWhere,
@@ -43,13 +30,24 @@ export default async function SplitsPage() {
     prisma.revenueSplit.findMany({
       where: orgWhere,
       orderBy: { createdAt: "desc" },
-      include: { artist: true, catalogAsset: true },
+      include: { artist: true },
+    }),
+    prisma.royaltyCalculation.findMany({
+      where: orgWhere,
+      include: { split: true },
     }),
   ]);
 
-  const typedArtists = artists as ArtistOption[];
-  const typedCatalogAssets = catalogAssets as CatalogOption[];
-  const typedSplits = splits as SplitItem[];
+  const typedSplits = splits as SplitRow[];
+
+  const revenueBySplit = new Map<string, number>();
+
+  for (const calc of calculations) {
+    revenueBySplit.set(
+      calc.splitId,
+      (revenueBySplit.get(calc.splitId) || 0) + calc.grossRevenue
+    );
+  }
 
   return (
     <AppShell>
@@ -62,8 +60,8 @@ export default async function SplitsPage() {
           Revenue Splits
         </h1>
 
-        <p className="mt-3 max-w-2xl text-white/45">
-          Create royalty split rules between artists, partners and Soul Music Group / Orbital Music Group.
+        <p className="mt-3 max-w-3xl text-white/45">
+          Review auto-created splits, track-level revenue, ISRC / UPC and adjust royalty percentages per track or artist.
         </p>
       </div>
 
@@ -73,7 +71,7 @@ export default async function SplitsPage() {
       >
         <select name="catalogAssetId" defaultValue="">
           <option value="">Catalog Asset</option>
-          {typedCatalogAssets.map((asset) => (
+          {catalogAssets.map((asset) => (
             <option key={asset.id} value={asset.id}>
               {asset.title} · {asset.artist?.name || asset.artistName || "Unknown artist"}
             </option>
@@ -84,7 +82,7 @@ export default async function SplitsPage() {
 
         <select name="artistId" defaultValue="" required>
           <option value="">Artist / Partner</option>
-          {typedArtists.map((artist) => (
+          {artists.map((artist) => (
             <option key={artist.id} value={artist.id}>
               {artist.name}
             </option>
@@ -92,7 +90,6 @@ export default async function SplitsPage() {
         </select>
 
         <input name="artistPercent" type="number" placeholder="Artist %" required />
-
         <input name="companyPercent" type="number" placeholder="Company %" required />
 
         <select name="status" defaultValue="Active">
@@ -107,66 +104,85 @@ export default async function SplitsPage() {
         </button>
       </form>
 
-      <div className="mt-8 grid gap-4 md:grid-cols-3">
-        {typedSplits.map((split) => (
-          <div
-            key={split.id}
-            className="rounded-3xl border border-pink-400/10 bg-white/[0.045] p-5 shadow-[0_0_35px_rgba(236,72,153,.06)]"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-xl font-black text-white">
-                  {split.catalogAsset?.title || split.title}
-                </h2>
+      <div className="mt-8 overflow-hidden rounded-3xl border border-pink-400/10 bg-white/[0.035]">
+        <div className="grid grid-cols-[1.7fr_1.1fr_1fr_1fr_110px_90px_90px_130px] gap-3 border-b border-pink-400/10 bg-black/25 px-5 py-4 text-xs font-black uppercase tracking-wider text-white/35">
+          <div>Track</div>
+          <div>Artist</div>
+          <div>ISRC</div>
+          <div>UPC</div>
+          <div>Revenue</div>
+          <div>Artist %</div>
+          <div>Company %</div>
+          <div>Action</div>
+        </div>
 
-                <p className="mt-1 text-sm text-white/45">{split.artist.name}</p>
+        <div className="divide-y divide-pink-400/10">
+          {typedSplits.map((split) => {
+            const revenue = revenueBySplit.get(split.id) || 0;
+            const trackTitle = split.trackTitle || split.title || "Untitled";
+            const artistName = split.artistName || split.artist?.name || "Unknown Artist";
 
-                {split.catalogAsset && (
-                  <p className="mt-1 text-xs text-white/30">
-                    ISRC: {split.catalogAsset.isrc || "-"} · UPC: {split.catalogAsset.upc || "-"}
-                  </p>
-                )}
-              </div>
-
-              <span className="rounded-full bg-pink-500/10 px-3 py-1 text-xs font-black text-pink-200">
-                {split.status}
-              </span>
-            </div>
-
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <div className="rounded-2xl border border-pink-400/10 bg-black/25 p-4">
-                <div className="text-xs uppercase text-white/30">Artist</div>
-                <div className="mt-2 text-3xl font-black text-pink-300">
-                  {split.artistPercent}%
+            return (
+              <form
+                key={split.id}
+                action={async (formData) => {
+                  "use server";
+                  await updateRevenueSplitPercent(split.id, formData);
+                }}
+                className="grid grid-cols-[1.7fr_1.1fr_1fr_1fr_110px_90px_90px_130px] items-center gap-3 px-5 py-4 text-sm hover:bg-pink-500/[0.035]"
+              >
+                <div>
+                  <div className="font-black text-white">{trackTitle}</div>
+                  <div className="mt-1 text-xs text-white/30">{split.status}</div>
                 </div>
-              </div>
 
-              <div className="rounded-2xl border border-pink-400/10 bg-black/25 p-4">
-                <div className="text-xs uppercase text-white/30">Company</div>
-                <div className="mt-2 text-3xl font-black text-white">
-                  {split.companyPercent}%
+                <div className="truncate text-white/70">{artistName}</div>
+
+                <div className="truncate font-mono text-xs text-white/45">
+                  {split.isrc || "-"}
                 </div>
-              </div>
+
+                <div className="truncate font-mono text-xs text-white/45">
+                  {split.upc || "-"}
+                </div>
+
+                <div className="font-black text-pink-300">
+                  ${revenue.toFixed(4)}
+                </div>
+
+                <input
+                  name="artistPercent"
+                  type="number"
+                  step="0.01"
+                  defaultValue={split.artistPercent}
+                  className="rounded-xl bg-black/40 px-3 py-2 font-black text-pink-300 outline-none"
+                />
+
+                <input
+                  name="companyPercent"
+                  type="number"
+                  step="0.01"
+                  defaultValue={split.companyPercent}
+                  className="rounded-xl bg-black/40 px-3 py-2 font-black text-white outline-none"
+                />
+
+                <button className="rounded-xl bg-pink-500 px-3 py-2 text-xs font-black uppercase text-white hover:bg-pink-400">
+                  Save
+                </button>
+              </form>
+            );
+          })}
+
+          {typedSplits.length === 0 && (
+            <div className="p-10 text-center text-white/35">
+              No revenue splits yet. Upload a report to auto-create splits.
             </div>
+          )}
+        </div>
+      </div>
 
-            <form
-              action={async () => {
-                "use server";
-                await deleteRevenueSplit(split.id);
-              }}
-            >
-              <button className="mt-5 w-full bg-red-500/10 px-4 py-3 text-xs font-black uppercase text-red-300 hover:bg-red-500/20">
-                Delete
-              </button>
-            </form>
-          </div>
-        ))}
-
-        {typedSplits.length === 0 && (
-          <div className="rounded-3xl border border-dashed border-white/10 p-8 text-center text-white/35 md:col-span-3">
-            No revenue splits yet. Add an artist first, then create a split.
-          </div>
-        )}
+      <div className="mt-4 text-sm text-white/35">
+        Tip: auto-created splits default to 80/20. Edit any row and click Save to recalculate related royalty calculations and statements.
       </div>
     </AppShell>
   );
